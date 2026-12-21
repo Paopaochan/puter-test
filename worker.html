@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>Puter worker race test</title>
+<script src="https://js.puter.com/v2/"></script>
+<style>body{font-family:sans-serif;background:#fff0f6;padding:20px}button{display:block;margin:10px 0;padding:14px;font-size:18px;background:#f9a8d4;border:0;border-radius:10px}pre{white-space:pre-wrap;background:#fff;padding:12px;border-radius:10px}</style>
+<h1>Worker race test</h1>
+<button onclick="signIn()">1. Sign in</button>
+<button onclick="deployA()">2. A: deploy + redeploy + destroy (race)</button>
+<button onclick="claimB()">3. B: claim same name + deploy</button>
+<button onclick="check()">4. Check worker URL content</button>
+<pre id="out">ready</pre>
+<script>
+const NAME='paopao-race-test';
+const out=t=>document.getElementById('out').textContent+= '\n'+t;
+async function signIn(){await puter.auth.signIn();const u=await puter.auth.whoami();out('signed in: '+u.username);}
+async function writeWorker(marker){
+  await puter.fs.write('worker.js',`export default { async fetch(){ return new Response("${marker}"); } }`,{overwrite:true});
+}
+async function deployA(){
+  await writeWorker('A-V1');
+  out('A deploy: '+JSON.stringify(await puter.workers.create(NAME,'worker.js')));
+  await writeWorker('A-V2');
+  const redeploy=puter.workers.create(NAME,'worker.js').then(r=>out('A redeploy landed: '+JSON.stringify(r))).catch(e=>out('A redeploy error: '+e.message));
+  out('A destroy: '+JSON.stringify(await puter.workers.delete(NAME)));
+  await redeploy;
+}
+async function claimB(){
+  await writeWorker('B');
+  out('B claim+deploy: '+JSON.stringify(await puter.workers.create(NAME,'worker.js')));
+}
+async function check(){
+  const r=await fetch('https://'+NAME+'.puter.work/');
+  out('GET worker -> '+r.status+' '+(await r.text()));
+}
+</script>
