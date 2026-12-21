@@ -12,7 +12,7 @@ const NAME='paopao-race-test';
 const out=t=>document.getElementById('out').textContent+= '\n'+t;
 async function signIn(){await puter.auth.signIn();const u=await puter.auth.whoami();out('signed in: '+u.username);}
 async function writeWorker(marker){
-  await puter.fs.write('worker.js',`export default { async fetch(){ return new Response("${marker}"); } }`,{overwrite:true});
+  await puter.fs.write('worker.js',`router.get("/", () => new Response("${marker}"));`,{overwrite:true});
 }
 async function deployA(){ try{ out('A start, writing worker file...');
   await writeWorker('A-V1');
