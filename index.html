@@ -52,7 +52,7 @@ document.getElementById('check').onclick = async () => {
   for (const origin of origins) {
     try {
       const res = await fetch('https://api.puter.com/auth/check-app', {
-        method: 'POST',
+        method: 'POST', credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ' + puter.authToken,
